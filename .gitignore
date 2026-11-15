@@ -1,8 +1,9 @@
-data/
-outputs/
-checkpoints/*.pt
-checkpoints/*.json
+**/data/
+**/outputs/
+**/checkpoints/*.pt
+**/checkpoints/*.json
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
 .gradio/
+.venv/
