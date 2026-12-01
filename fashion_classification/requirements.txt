@@ -9,3 +9,6 @@ kagglehub>=0.3
 open_clip_torch>=2.24
 opencv-python-headless>=4.8
 gradio>=4.40
+fastapi>=0.110
+uvicorn>=0.29
+python-multipart>=0.0.9

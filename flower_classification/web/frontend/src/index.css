@@ -1,0 +1,91 @@
+@import "@fontsource/spectral/400-italic.css";
+@import "@fontsource/spectral/500-italic.css";
+@import "@fontsource/spectral/600-italic.css";
+@import "@fontsource/spectral/400.css";
+@import "@fontsource-variable/work-sans/wght.css";
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Work Sans Variable", system-ui, sans-serif;
+  --font-serif: "Spectral", Georgia, serif;
+  --color-moss: #2f5d3a;
+  --color-moss-deep: #234630;
+  --color-petal: #a8306e;
+  --color-pollen: #e3b23c;
+  --color-leaf: #eef3ef;
+  --color-ink: #1d2822;
+  --color-fern: #5f7a66;
+  --color-sage: #cfdcd2;
+}
+
+:root {
+  color: var(--color-ink);
+  background: var(--color-leaf);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Botanical names are italic. */
+.binomial {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 500;
+}
+
+/* The signature: a photo mounted on the specimen sheet with paper tape. */
+.mounted {
+  position: relative;
+  background: #fff;
+  padding: 12px;
+  box-shadow: 0 1px 0 #d4ded6, 0 10px 24px -18px rgba(29, 40, 34, 0.45);
+}
+.mounted::before,
+.mounted::after {
+  content: "";
+  position: absolute;
+  width: 74px;
+  height: 22px;
+  background: rgba(227, 178, 60, 0.38);
+  border-left: 1px dashed rgba(29, 40, 34, 0.12);
+  border-right: 1px dashed rgba(29, 40, 34, 0.12);
+  z-index: 2;
+}
+.mounted::before {
+  top: -9px;
+  left: -18px;
+  transform: rotate(-32deg);
+}
+.mounted::after {
+  bottom: -9px;
+  right: -18px;
+  transform: rotate(-32deg);
+}
+
+/* Herbarium label: double rule frame */
+.specimen-label {
+  background: #fff;
+  border: 1px solid var(--color-ink);
+  outline: 1px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-petal);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .settle {
+    animation: settle 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(8px) rotate(-0.6deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

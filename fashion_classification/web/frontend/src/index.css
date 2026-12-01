@@ -1,0 +1,78 @@
+@import "@fontsource-variable/archivo/wdth.css";
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
+  --color-indigo: #1e2b6f;
+  --color-indigo-deep: #141d4f;
+  --color-selvedge: #c4303a;
+  --color-cotton: #f3f4f7;
+  --color-thread: #7c8196;
+  --color-seam: #d9dce6;
+  --color-chalk: #efd35a;
+  --color-ink: #1a1c26;
+}
+
+:root {
+  color: var(--color-ink);
+  background: var(--color-cotton);
+  font-family: var(--font-sans);
+  font-stretch: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Expanded width = garment-label voice. Used for headings only. */
+.label-wide {
+  font-stretch: 125%;
+  letter-spacing: -0.01em;
+}
+.label-narrow {
+  font-stretch: 85%;
+}
+
+/* The selvedge: the one signature detail. White band with a red thread line. */
+.selvedge {
+  height: 10px;
+  background:
+    linear-gradient(var(--color-selvedge), var(--color-selvedge)) center / 100% 2px no-repeat,
+    #fbfbfc;
+  border-top: 1px solid #c9ccd8;
+  border-bottom: 1px solid #c9ccd8;
+}
+
+/* Hang-tag punch hole */
+.tag-hole {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  border: 1.5px solid var(--color-seam);
+  background: var(--color-cotton);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-selvedge);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reveal {
+    animation: reveal 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Tailor's pattern paper for the sketch canvas */
+.pattern-paper {
+  background-color: #ffffff;
+  background-image: radial-gradient(#c9cddc 1px, transparent 1.2px);
+  background-size: 24px 24px;
+}

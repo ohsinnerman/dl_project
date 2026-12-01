@@ -18,7 +18,7 @@ Deep learning project (Roll No. 4, **Flower Image Classification**). It classifi
 | Explainability | **Grad-CAM** written from scratch (works for CNNs and ViT) |
 | Calibration | temperature scaling, ECE, and reliability diagrams |
 | **Innovation** | open-set rejection + few-shot species learning by **weight imprinting** on a cosine classifier |
-| Demo | Gradio web app with Identify, Teach and How-it-works tabs |
+| Demo | React + FastAPI web app (Identify, Teach a species, Known species). A Gradio app is also included |
 
 ## Project structure
 
@@ -33,7 +33,8 @@ flower_classification/
 │   ├── gradcam.py      Grad-CAM implementation
 │   ├── openworld.py    open-set + few-shot experiment (the innovation)
 │   └── compare.py      builds the model-comparison table
-├── app/app.py          FloraLens demo
+├── web/                React frontend + FastAPI backend (main demo)
+├── app/app.py          FloraLens Gradio demo
 ├── notebooks/flower_classification.ipynb   one-click Kaggle/Colab training
 ├── run_all.py          runs every experiment in order (resumable)
 ├── checkpoints/        put best.pt + calibration.json here for the app
@@ -78,6 +79,25 @@ python -m src.compare
 ```
 
 ---
+
+## Web app (React + FastAPI)
+
+A full web app replaces the Gradio demo for presentations:
+
+* `web/backend/main.py`: FastAPI server that loads the model from `checkpoints/` and serves the API and the built website.
+* `web/frontend/`: React + TypeScript + Tailwind (Vite) source. The built site is in `web/frontend/dist`.
+
+Run it (from this folder, with the requirements installed and the checkpoints in place):
+```bash
+python web/backend/main.py          # open http://127.0.0.1:8000
+```
+To change the frontend, run the API as above and, in a second terminal:
+```bash
+cd web/frontend
+npm install
+npm run dev                          # http://localhost:5173, live reload, proxies /api to :8000
+npm run build                        # rebuild dist/ when you're done
+```
 
 ## The innovation: open-world recognition
 

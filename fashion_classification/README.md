@@ -3,6 +3,7 @@
 Deep learning project (Roll No. 6, **Fashion Item Classification**). It has two parts:
 
 * **Part A: the benchmark.** Fashion-MNIST, 10 clothing classes, comparing an MLP, CNNs and transfer learning.
+* **Part C: search by words or a sketch.** CLIP is fine-tuned on product photos and their names, so you can type *"red dress for women"* or draw an outline and get matching products. It even recognises product types it was never trained on (zero-shot).
 * **Part B: the real world.** About 44,000 real product photos from Myntra (*Fashion Product Images*). One **multi-task** network predicts **product type, colour, gender, usage and season**, and its embeddings power **"find similar products"** visual search. It ships as a web app.
 
 The two parts are linked by a **domain-gap study**, which shows why a model that scores ~93% on Fashion-MNIST fails on real photos. That result motivates Part B.
@@ -21,7 +22,8 @@ The two parts are linked by a **domain-gap study**, which shows why a model that
 | Explainability | **Grad-CAM** implemented from scratch |
 | Calibration | temperature scaling, ECE, reliability diagram |
 | **Innovation** | multi-task auto-tagging · visual similarity search (P@k, mAP@10, t-SNE) · domain-gap study · "not sure" open-set check |
-| Demo | Gradio app that gives product type, tags, Grad-CAM and similar products for any photo |
+| **Part C** | CLIP ViT-B/32 fine-tuned contrastively on photo–name pairs (text search, zero-shot types) + sketch encoder trained on auto-generated line drawings (sketch search) |
+| Demo | React + FastAPI web app (photo / words / sketch search). A Gradio app is also included |
 
 Colour is one of the labels we predict, so augmentation **never jitters hue or saturation**.
 
@@ -36,8 +38,10 @@ fashion_classification/
 │   ├── gradcam.py      Grad-CAM
 │   ├── retrieval.py    visual search evaluation + exports the app's search index
 │   ├── domain_gap.py   Fashion-MNIST model vs real photos
+│   ├── clip_search.py  Part C: text + sketch search (CLIP fine-tuning, sketch encoder)
 │   └── compare.py      comparison tables / charts
-├── app/app.py          StyleLens demo
+├── web/                React frontend + FastAPI backend (main demo)
+├── app/app.py          StyleLens Gradio demo
 ├── notebooks/fashion_classification.ipynb   one-click Kaggle/Colab training
 ├── run_all.py          runs every experiment (resumable)
 ├── checkpoints/        best.pt + calibration.json + gallery.pt for the app
@@ -60,12 +64,13 @@ python -m venv .venv
 pip install -r requirements.txt
 python app/app.py                  # http://127.0.0.1:7860   (add --share for a public link)
 ```
-The app needs only the three files in `checkpoints/`. The search index (`gallery.pt`) contains thumbnails, so the 44k-image dataset isn't required.
+The app needs only the files in `checkpoints/` (`best.pt`, `calibration.json`, `gallery.pt`, and `clip_index.pt` for words/sketch search). The search index (`gallery.pt`) contains thumbnails, so the 44k-image dataset isn't required.
 
 ### 3. Run locally / individual steps
 ```bash
 python run_all.py --smoke          # 2-minute pipeline check, fake data, no downloads
 python run_all.py --quick          # needs an NVIDIA GPU
+python run_all.py --only-clip      # only Part C
 python -m src.train --dataset fmnist --model cnn
 python -m src.train --dataset products --model convnext_tiny --head cosine
 python -m src.evaluate   --ckpt outputs/<run>/best.pt
@@ -86,16 +91,38 @@ python -m src.compare
 | p01_effnet_single | Product-type accuracy with a single task |
 | p02_effnet_multitask | Same backbone, 5 tasks: does sharing help or hurt the main task? |
 | p03_convnext_multitask | Final model (stronger backbone + cosine head), used by the app |
+| c01_clip_search | Part C: does fine-tuning CLIP on our catalogue improve text search and zero-shot recognition, and can a sketch encoder search by drawing? |
+
+## Web app (React + FastAPI)
+
+A full web app replaces the Gradio demo for presentations:
+
+* `web/backend/main.py`: FastAPI server that loads the model from `checkpoints/` and serves the API and the built website.
+* `web/frontend/`: React + TypeScript + Tailwind (Vite) source. The built site is in `web/frontend/dist`.
+
+Run it (from this folder, with the requirements installed and the checkpoints in place):
+```bash
+python web/backend/main.py          # open http://127.0.0.1:8000
+```
+To change the frontend, run the API as above and, in a second terminal:
+```bash
+cd web/frontend
+npm install
+npm run dev                          # http://localhost:5173, live reload, proxies /api to :8000
+npm run build                        # rebuild dist/ when you're done
+```
 
 ## The innovation
 1. **One network, five answers (multi-task learning).** A catalogue team needs type, colour, gender, usage and season tags. Instead of 5 models, one backbone with 5 heads gives all of them in one forward pass. p01 vs p02 measures the cost or benefit for the main task.
 2. **Visual similarity search.** The embedding space places similar-looking products close together. We report precision@1/5/10 and mAP@10 for "same type", "same colour" and "same type + colour", and plot a t-SNE map. In the app, any photo returns similar catalogue items.
 3. **Benchmark ≠ real world (domain-gap study).** We convert real product photos to Fashion-MNIST style (grayscale → 28×28 → inverted) and test the benchmark CNN on them. We expect its accuracy to drop sharply from its Fashion-MNIST score while the real-photo model stays high on the same images; `domain_gap.json` holds the measured numbers. This motivates why Part B exists.
-4. **Knowing when it doesn't know.** The cosine-similarity head plus a threshold calibrated on validation data makes the app answer *"not sure"* for unfamiliar items.
+4. **Search by words or a sketch (Part C).** CLIP is fine-tuned on ~31k photo–caption pairs with a symmetric contrastive loss, so text and images share one embedding space. A second image encoder learns to place automatically generated line drawings next to their photos, so a rough doodle finds real products. We report text→image Recall@K, zero-shot accuracy on seen and *never-trained* product types, and sketch→photo Recall@K against plain CLIP.
+5. **Knowing when it doesn't know.** The cosine-similarity head plus a threshold calibrated on validation data makes the app answer *"not sure"* for unfamiliar items.
 
 ## References
 * Xiao, Rasul & Vollgraf. *Fashion-MNIST.* arXiv:1708.07747, 2017 · Aggarwal. *Fashion Product Images (Small).* Kaggle, 2019
 * He et al. *ResNet.* CVPR 2016 · Tan & Le. *EfficientNet.* ICML 2019 · Liu et al. *ConvNeXt.* CVPR 2022
 * Caruana. *Multitask Learning.* Machine Learning, 1997
+* Radford et al. *Learning Transferable Visual Models From Natural Language Supervision (CLIP).* ICML 2021 · Cherti et al. *Reproducible scaling laws for contrastive language-image learning (OpenCLIP).* CVPR 2023 · Chia et al. *Contrastive language and vision learning of general fashion concepts (FashionCLIP).* Scientific Reports 2022
 * Selvaraju et al. *Grad-CAM.* ICCV 2017 · Guo et al. *On Calibration of Modern Neural Networks.* ICML 2017
 * van der Maaten & Hinton. *Visualizing Data using t-SNE.* JMLR 2008
