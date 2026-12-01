@@ -1,8 +1,9 @@
-"""Run the whole experiment suite (train -> evaluate -> retrieval -> domain gap -> compare).
+"""Run the whole experiment suite (train -> evaluate -> retrieval -> domain gap -> text/sketch search -> compare).
 
     python run_all.py              # everything (~2 h on a free T4)
     python run_all.py --quick      # core runs only (~50 min)
     python run_all.py --smoke      # 1-2 minute CPU check with fake data
+    python run_all.py --only-clip  # only Part C: text + sketch search (~25 min on a T4)
 
 Finished runs (outputs/<run>/summary.json present) are skipped, so a
 disconnected Kaggle/Colab session can simply be re-run.
@@ -43,6 +44,7 @@ def main():
     p.add_argument("--smoke", action="store_true")
     p.add_argument("--workers", type=int, default=2)
     p.add_argument("--out", default="outputs")
+    p.add_argument("--only-clip", action="store_true", help="run only Part C (text + sketch search)")
     a = p.parse_args()
 
     todo, final, bench = EXPERIMENTS, FINAL, BENCH
@@ -60,6 +62,8 @@ def main():
     if a.smoke:
         common.append("--smoke")
 
+    if a.only_clip:
+        todo = []
     for name, targs in todo:
         d = Path(a.out) / name
         if not (d / "summary.json").exists():
@@ -76,6 +80,10 @@ def main():
         extra = ["--products-ckpt", str(fd / "best.pt")] if (fd / "best.pt").exists() else []
         sh(["-m", "src.domain_gap", "--fmnist-ckpt", str(bd / "best.pt"), *extra,
             *(["--smoke"] if a.smoke else [])])
+    # Part C: text + sketch search (CLIP)
+    cd = Path(a.out) / ("s_clip" if a.smoke else "c01_clip_search")
+    if not (cd / "clip_index.pt").exists():
+        sh(["-m", "src.clip_search", "--out", str(cd), "--workers", str(a.workers), *(["--smoke"] if a.smoke else [])])
     sh(["-m", "src.compare", "--runs", a.out, "--out", "results"])
 
     if (fd / "best.pt").exists():
@@ -83,6 +91,8 @@ def main():
         for f in ["best.pt", "calibration.json", "gallery.pt"]:
             if (fd / f).exists():
                 shutil.copy(fd / f, Path("checkpoints") / f)
+        if (cd / "clip_index.pt").exists():
+            shutil.copy(cd / "clip_index.pt", Path("checkpoints") / "clip_index.pt")
         print("\napp model copied to checkpoints/  ->  python app/app.py")
 
 

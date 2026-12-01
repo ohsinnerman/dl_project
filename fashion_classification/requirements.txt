@@ -6,4 +6,6 @@ matplotlib>=3.7
 pandas>=2.0
 tabulate>=0.9
 kagglehub>=0.3
+open_clip_torch>=2.24
+opencv-python-headless>=4.8
 gradio>=4.40
